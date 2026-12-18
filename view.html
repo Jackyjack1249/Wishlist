@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#6c63ff">
+<title>Wishlist</title>
+<meta name="claude:search" content="Read-only page that shows a shared wishlist: sections of items with shop, price and a link to each product. Opens from a share link, needs no app, and doesn't change anything. Looks like a clean list of cards with totals.">
+<style>
+:root{--bg:#f4f5fb;--card:#fff;--ink:#15162c;--mute:#6a6e88;--line:#e5e7f3;--acc:#5b5cf0;--accbg:#ececfe;--ok:#10a36a;--sh:0 1px 2px rgba(30,32,90,.05),0 10px 28px -8px rgba(30,32,90,.12);--font:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1020;--card:#181a30;--ink:#ecebff;--mute:#9a9cc2;--line:#2a2d4a;--acc:#8f8cff;--accbg:#25264a;--ok:#2fbf71;--sh:none}}
+*{box-sizing:border-box}html{background:var(--bg)}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font)}
+.wrap{max-width:720px;margin:0 auto;padding:22px 16px 40px}
+h1{font-size:26px;line-height:1.2;margin:6px 0 4px;word-break:break-word}.sub{color:var(--mute);margin:0 0 18px;font-size:13.5px}
+.sec{background:var(--card);border-radius:20px;box-shadow:var(--sh);border:1px solid var(--line);padding:6px 14px 12px;margin:16px 0}
+.sec h2{font-size:17px;margin:12px 0 4px;display:flex;justify-content:space-between;gap:10px;align-items:baseline}.sec h2 span{color:var(--mute);font-size:13px;font-weight:600;white-space:nowrap}
+.it{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}.it:first-of-type{border-top:0}
+.it .l{min-width:0}.nm{font-weight:700;word-break:break-word}.sh{color:var(--mute);font-size:13px}
+.pr{font-weight:800;white-space:nowrap;text-align:right}.pr small{display:block;color:var(--mute);font-weight:600;font-size:12px}
+.done .nm{text-decoration:line-through;color:var(--mute)}.tag{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--accbg);color:var(--acc);margin-left:6px;vertical-align:middle}.tag.ok{background:transparent;color:var(--ok);border:1px solid var(--ok)}
+a.go{display:inline-block;margin-top:4px;font-size:13px;font-weight:700;color:var(--acc);text-decoration:none;border:1.5px solid var(--line);border-radius:99px;padding:3px 12px}a.go:hover{border-color:var(--acc)}
+.tot{display:flex;justify-content:space-between;font-weight:800;padding:12px 4px 0;font-size:16px}
+.err{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin:40px 0;text-align:center}
+.foot{color:var(--mute);font-size:12px;text-align:center;margin-top:26px}
+@media print{body{background:#fff;color:#000}.sec{box-shadow:none;break-inside:avoid}a.go{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="root"><p class="sub">Loading…</p></div>
+<script>
+(function(){
+  var root=document.getElementById("root");
+  function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+  function money(n){return "£"+Number(n).toLocaleString("en-GB",{minimumFractionDigits:2,maximumFractionDigits:2})}
+  function fail(msg){root.textContent="";var b=el("div","err");b.appendChild(el("h2",null,"This link can’t be opened"));b.appendChild(el("p","sub",msg||"It may be incomplete or damaged. Ask for a new link."));root.appendChild(b)}
+  function safeUrl(u){try{var a=new URL(String(u));return (a.protocol==="https:"||a.protocol==="http:")?a.href:""}catch(e){return ""}}
+  async function decode(h){
+    var tag=h.slice(0,2),s=h.slice(2).replace(/-/g,"+").replace(/_/g,"/");
+    while(s.length%4)s+="=";
+    var bin=atob(s),bytes=new Uint8Array(bin.length);
+    for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    var txt;
+    if(tag==="z."){
+      if(!window.DecompressionStream)throw new Error("old");
+      var ds=new DecompressionStream("gzip"),w=ds.writable.getWriter();w.write(bytes);w.close();
+      txt=await new Response(ds.readable).text();
+    }else if(tag==="j."){txt=new TextDecoder().decode(bytes)}
+    else throw new Error("bad");
+    return JSON.parse(txt);
+  }
+  function render(d){
+    if(!d||d.v!==1||!Array.isArray(d.s))throw new Error("bad");
+    root.textContent="";
+    var title=String(d.t||"Wishlist").slice(0,80);document.title=title;
+    root.appendChild(el("h1",null,title));
+    var when="";try{if(d.d){when=new Date(d.d+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"})}}catch(e){}
+    root.appendChild(el("p","sub","View only"+(when?" · shared "+when:"")+" · a snapshot, so it may be out of date"));
+    var grand=0,count=0,showP=!d.hp;
+    d.s.slice(0,60).forEach(function(sec){
+      var items=Array.isArray(sec.i)?sec.i.slice(0,500):[];if(!items.length)return;
+      var box=el("div","sec"),sub=0;
+      var h=el("h2",null,String(sec.n||"Items").slice(0,80));
+      box.appendChild(h);
+      items.forEach(function(it){
+        var q=Math.max(1,parseInt(it.q,10)||1),p=Number(it.p)||0;count++;
+        var row=el("div","it"+(it.d?" done":"")),left=el("div","l"),nm=el("div","nm",String(it.n||"Item").slice(0,160));
+        if(it.d)nm.appendChild(el("span","tag ok","✓ bought"));
+        left.appendChild(nm);
+        if(it.s)left.appendChild(el("div","sh",String(it.s).slice(0,60)));if(it.z)left.appendChild(el("div","sh","📝 "+String(it.z).slice(0,300)));
+        var u=it.u?safeUrl(it.u):"";
+        if(u){var a=el("a","go","Open link ↗");a.href=u;a.target="_blank";a.rel="noopener noreferrer nofollow";left.appendChild(a)}
+        row.appendChild(left);
+        if(showP&&p>0){var pr=el("div","pr",money(p*q));if(q>1)pr.appendChild(el("small",null,q+" × "+money(p)));row.appendChild(pr);if(!it.d){sub+=p*q}}
+        box.appendChild(row);
+      });
+      if(showP){h.appendChild(el("span",null,sub>0?money(sub)+" to buy":""));grand+=sub}
+      root.appendChild(box);
+    });
+    if(!count){fail("There’s nothing in this list.");return}
+    if(showP&&grand>0){var t=el("div","tot");t.appendChild(el("span",null,"Total still to buy"));t.appendChild(el("span",null,money(grand)));root.appendChild(t)}
+    root.appendChild(el("p","foot","Shared from a Wishlist Tracker list. You can’t change anything here."));
+  }
+  (async function(){
+    var h=location.hash.slice(1);
+    if(!h){fail("There’s no list in this link.");return}
+    try{render(await decode(h))}
+    catch(e){fail(e&&e.message==="old"?"Your browser is too old to open this link. Try an up-to-date Chrome, Edge or Safari.":null)}
+  })();
+})();
+</script>
+</body>
+</html>
